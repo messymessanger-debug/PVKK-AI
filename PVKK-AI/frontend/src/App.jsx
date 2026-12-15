@@ -49,7 +49,7 @@ const copy = {
     footer: 'Independent student demo · Not an official PVKK service',
     send: 'Send',
     demo: 'Demo assistant',
-    demoText: 'This preview uses sample responses. Live AI and verified college documents will be connected in a later stage.',
+    demoText: 'This preview uses sample responses. AI replies are powered by Gemini. College-specific details should still be verified with the official website.',
     suggestions: ['What diploma branches are listed?', 'Where is the college located?', 'How can I contact the college?']
   },
   te: {
@@ -104,20 +104,37 @@ function answerFor(q, lang) {
 
 function ChatPanel({ lang, onClose }) {
   const t = copy[lang];
-  const [messages, setMessages] = useState([{ role: 'assistant', text: lang === 'te' ? 'Namaskaram! Nenu PVKK AI demo assistant ni. College gurinchi mee question adagandi.' : 'Hello! I’m the PVKK AI demo assistant. Ask me about the college.' }]);
+  const [messages, setMessages] = useState([{ role: 'assistant', text: lang === 'te' ? 'Namaskaram! Nenu PVKK AI assistant ni. College gurinchi mee question adagandi.' : 'Hello! I’m the PVKK AI assistant. Ask me about the college.' }]);
   const [value, setValue] = useState('');
   const [busy, setBusy] = useState(false);
 
-  function send(text = value) {
+  async function send(text = value) {
     const question = text.trim();
     if (!question || busy) return;
     setMessages(m => [...m, { role: 'user', text: question }]);
     setValue('');
     setBusy(true);
-    window.setTimeout(() => {
-      setMessages(m => [...m, { role: 'assistant', text: answerFor(question, lang), source: 'PVKK official website · demo response' }]);
+    try {
+      const response = await fetch('/.netlify/functions/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: question, language: lang })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'The AI service is temporarily unavailable.');
+      setMessages(m => [...m, {
+        role: 'assistant',
+        text: data.answer || 'I could not generate an answer. Please try again.',
+        source: 'Gemini AI · Verify important details with the official college website'
+      }]);
+    } catch (error) {
+      setMessages(m => [...m, {
+        role: 'assistant',
+        text: error.message || 'Connection failed. Please try again in a moment.'
+      }]);
+    } finally {
       setBusy(false);
-    }, 350);
+    }
   }
 
   return <div className="chat-panel">
