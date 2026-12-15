@@ -1,0 +1,6 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+[build]
+  base = "PVKK-AI/frontend"
+  command = "npm run build"
+  publish = "dist"
